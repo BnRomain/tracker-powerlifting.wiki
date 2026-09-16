@@ -1,1 +1,1 @@
-PowerLift Tracker · Google Sheets template · 2026 · GitHub
+PowerLift Tracker · Google Sheets template · 2025 · GitHub
