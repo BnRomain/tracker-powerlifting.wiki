@@ -46,7 +46,7 @@ Both tools can be run locally with the same configuration, as described in the [
 
 ## 🤖 Dependabot
 
-**Dependabot** monitors the dependencies of the repository. Without any package manifest, these are the GitHub Actions used by the workflows: `actions/checkout`, `markdownlint-cli2-action`, `lychee-action`, `dependency-review-action` and `dependabot/fetch-metadata`.
+**Dependabot** monitors the dependencies of the repository. Without any package manifest, these are the GitHub Actions used by the workflows: `actions/checkout`, `markdownlint-cli2-action`, `lychee-action` and `dependency-review-action`.
 
 Dependabot checks for new versions every week and opens pull requests automatically. Dependabot security updates are enabled as well.
 
@@ -54,13 +54,13 @@ Dependabot checks for new versions every week and opens pull requests automatica
 
 **Patch** and **minor** updates are grouped into a single pull request, so that several small updates do not create many separate pull requests.
 
-**Major** updates are deliberately kept separate and require a manual review, because they can introduce breaking changes.
+**Major** updates are kept separate, so that one that breaks the checks stays open on its own without holding back the others.
 
 ---
 
 ## ⚡ Auto-merge
 
-A workflow automatically enables auto-merge for some Dependabot pull requests:
+A workflow automatically enables auto-merge for every Dependabot pull request:
 
 ```text
 Dependabot detects an update
@@ -68,19 +68,20 @@ Dependabot detects an update
         Pull Request
               ↓
    dependabot-automerge workflow
-        ↙              ↘
- Patch / Minor          Major
-       ↓                  ↓
- Auto-merge enabled   Comment:
-       ↓             manual review
- Required checks
-       ↓
- Automatic merge
+              ↓
+      Auto-merge enabled
+   (patch, minor and major)
+              ↓
+       Required checks
+        ↙           ↘
+     Pass           Fail
+       ↓              ↓
+ Automatic merge   Stays open
 ```
 
-Auto-merge does not merge immediately: GitHub waits until the **required checks** of the `main` branch have passed (see below).
+Auto-merge does not merge immediately: GitHub waits until the **required checks** of the `main` branch have passed (see below). Major updates first stayed manual, with a comment asking for a review; they now merge the same way, and the files Dependabot updates have no code owner in `CODEOWNERS`, so its pull requests no longer request a review.
 
-This workflow is the only one with write permissions. It only runs for pull requests opened by Dependabot in this repository, and `dependabot/fetch-metadata` is pinned to a full commit SHA rather than a tag, so that the code running with these permissions cannot change without a review.
+This workflow is the only one with write permissions. It only runs for pull requests opened by Dependabot in this repository, and runs no third-party action: only the `gh` command line preinstalled on the runner.
 
 The workflow writes its commands as block scalars (`run: |`): a lesson learned on jpeg-compression, where a colon followed by a space inside a one-line command made the YAML file invalid.
 
@@ -92,7 +93,7 @@ A **ruleset** protects the main branch:
 
 * every change goes through a pull request;
 * required checks: `docs` and `dependency-review`;
-* the branch must be up to date with `main` before merging;
+* the branch no longer has to be up to date with `main` before merging: Dependabot only rebases its pull requests on a conflict, so one that was merely behind `main` stayed blocked;
 * the branch cannot be deleted and its history cannot be rewritten.
 
 ---
@@ -146,7 +147,7 @@ The repository follows the community standards recommended by GitHub:
 | `SECURITY.md` | private vulnerability reporting and training data privacy |
 | `.github/ISSUE_TEMPLATE/` | forms for bug reports and feature requests |
 | `.github/pull_request_template.md` | checklist for every pull request |
-| `.github/CODEOWNERS` | automatic review requests |
+| `.github/CODEOWNERS` | automatic review requests, except on the files Dependabot updates |
 | `CITATION.cff` | citation metadata ("Cite this repository" button) |
 | `CHANGELOG.md` | version history |
 | `.editorconfig`, `.markdownlint-cli2.yaml` | shared editor and lint settings |
@@ -195,8 +196,8 @@ Pull request
     ↓
 Checks
     ↓
-Patch / Minor → Auto-merge
-Major → Manual review
+Checks pass → Auto-merge (patch, minor and major)
+Checks fail → Stays open
 ```
 
 A small documentation repository thus gets the same guarantees as a code project: every change is checked before it reaches `main`, and dependencies stay up to date without manual work.
